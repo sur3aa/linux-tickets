@@ -13,7 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: shellcheck triage.sh
       # GitHub's machines sometimes arrive with a fault of their own. Show it, then start clean.
       - name: What's wrong before anything is broken
