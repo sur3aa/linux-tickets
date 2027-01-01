@@ -82,11 +82,13 @@ check_inodes() {
 # --- Services ----------------------------------------------------------------------------------
 
 check_services() {
-  local unit result log line port holder file
+  local unit result run log line port holder file
   while read -r unit; do
     [ -n "$unit" ] || continue
     result=$(systemctl show -p Result --value "$unit")
-    log=$(journalctl -u "$unit" -b -n 60 --no-pager -o cat 2>/dev/null)
+    run=$(systemctl show -p InvocationID --value "$unit")
+    # Only the last run. An old out-of-memory kill isn't why it's failing now.
+    log=$(journalctl "_SYSTEMD_INVOCATION_ID=$run" + "INVOCATION_ID=$run" -n 60 --no-pager -o cat 2>/dev/null)
 
     if [ "$result" = oom-kill ] || grep -q 'oom-kill' <<<"$log"; then
       problem out-of-memory "$unit was killed for using too much memory" \
@@ -105,7 +107,7 @@ check_services() {
         "Give that one user access to that one file. Not chmod 777, and not running it as root"
     else
       line=$(grep -iE 'error|fail|invalid|cannot|no such|not exist|not found|refused|unable' <<<"$log" |
-        grep -vE '^Failed to |^Dependency failed|: (Failed with result|(Main|Mount|Control) process exited|Scheduled restart)' | tail -1)
+        grep -vE '^Failed to |^Dependency failed|: (Failed with result|(Main|Mount|Control) process exited|Scheduled restart)|dmesg' | tail -1)
       problem service-failed "$unit isn't running ($result)" "${line:-nothing useful in its log}" \
         "Read the log from before the first failure: journalctl -u $unit -b"
     fi

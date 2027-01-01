@@ -19,6 +19,7 @@ default_ca = drill
 [drill]
 new_certs_dir = {dir}
 database = {dir}/index.txt
+serial = {dir}/serial
 default_md = sha256
 policy = any
 unique_subject = no
@@ -50,7 +51,7 @@ def disk_full():
 def deleted_file():
     small_disk("size=20m")
     service("drill-shop", env=f"LOG={DISK}/access.log")
-    wait(lambda: (DISK / "access.log").exists() and (DISK / "access.log").stat().st_size > 19_000_000)
+    wait(lambda: (DISK / "access.log").exists() and (DISK / "access.log").stat().st_size >= 20_400_000)
     (DISK / "access.log").unlink()    # "I cleared the log, and the disk is still full"
 
 

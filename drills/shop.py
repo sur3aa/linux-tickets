@@ -17,7 +17,7 @@ if os.environ.get("EAT"):
         time.sleep(0.01)
 if os.environ.get("LOG"):
     log = open(os.environ["LOG"], "w")
-    log.write("x" * 19_600_000)
+    log.write("x" * 20_400_000)
     log.flush()
 try:
     http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler).serve_forever()
