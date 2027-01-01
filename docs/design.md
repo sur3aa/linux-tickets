@@ -20,9 +20,14 @@ Most of these causes share a message with another one. That's where time goes on
 
 **A drill that didn't fill the disk.** One drill stopped at 94%, under the 95% limit, and the script rightly said nothing. The script was fine. The test was wrong.
 
+**The right name with the wrong evidence.** The drills used to check only which problem was named. Once they read the evidence too, two faults came out:
+
+- For `10:15:32 can't open port 8095`, the script took the 15 for the port. It then said the other program had gone, while it was still running.
+- A program called `web shop` was reported as `web`, with the rest of its name stuck to the file's path.
+
 ## Proving the drills
 
-A test that can't fail is decoration. After the ten drills, the workflow switches off the DNS check and runs the DNS drill again. That run has to fail, or the whole workflow does.
+A test that can't fail is decoration. So `drills/break_it.py` puts 16 faults into a copy of the script, one at a time: DNS blamed on the network, killed for memory read as a crash, a clean exit code after a problem. The drill for each has to say it's wrong, or the whole workflow fails.
 
 Before breaking anything, the drills check that the script finds nothing wrong. Otherwise an old fault could pass for the new one.
 

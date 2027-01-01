@@ -8,7 +8,9 @@
 
 ## Does it work?
 
-Every push breaks two real Ubuntu servers, 22.04 and 24.04, in ten ways. The script has to name the right cause, name nothing else, and go quiet again after the repair. [This run](https://github.com/sur3aa/linux-tickets/actions/runs/53100895884) got all ten on both.
+Every push breaks two real Ubuntu servers, 22.04 and 24.04, in the ten ways below. The script has to name the right cause, give the right evidence, name nothing else, and go quiet again after the repair. Five more drills cover the awkward cases, such as no network, no sudo, and a program with a space in its name.
+
+Then it turns round: 16 faults go into the script itself, one at a time, and a drill has to complain about each.
 
 | Broken on purpose | What people usually say |
 | --- | --- |
@@ -38,14 +40,14 @@ It needs bash, systemd and the usual tools (`ss`, `journalctl`, `openssl`). It l
 To run the drills, use a server you can throw away:
 
 ```console
-$ sudo python3 drills/drill.py            # all ten, about a minute
+$ sudo python3 drills/drill.py            # all of them, about a minute
 $ sudo python3 drills/drill.py dns        # just one
 ```
 
 ## What it doesn't do
 
 - It doesn't repair anything. The next step is for a person to take.
-- It can't see slow databases, bad code or a broken switch. "Nothing found" means none of these ten.
+- It can't see slow databases, bad code or a broken switch. "Nothing found" means none of these.
 - It's tested on Ubuntu only. Other systemd Linux should be close, but I haven't tried them.
 - The full disks in the drills are small ones made for the test, not the server's main disk.
 
