@@ -35,13 +35,13 @@ size() { numfmt --to=iec "$1"; }
 # --- Disks -------------------------------------------------------------------------------------
 
 # A deleted file keeps its space until the last program using it lets go. du can't see it.
-deleted_on() {  # device number -> "bytes pid name path", biggest first
+deleted_on() {  # device number -> bytes, pid, name and path with tabs between, biggest first
   local link pid bytes dev
   find /proc/[0-9]*/fd -maxdepth 1 -lname '/*(deleted)' 2>/dev/null | while read -r link; do
     read -r dev bytes < <(stat -L -c '%d %s' "$link" 2>/dev/null) || continue
     [ "$dev" = "$1" ] || continue
     pid=${link#/proc/}; pid=${pid%%/*}
-    printf '%s %s %s %s\n' "$bytes" "$pid" "$(cat "/proc/$pid/comm" 2>/dev/null)" "$(readlink "$link")"
+    printf '%s\t%s\t%s\t%s\n' "$bytes" "$pid" "$(cat "/proc/$pid/comm" 2>/dev/null)" "$(readlink "$link")"
   done | sort -rn
 }
 
@@ -52,7 +52,7 @@ check_disks() {
     pct=${pct%\%}
     dev=$(stat -c %d "$mount") || continue
     top=$(deleted_on "$dev" | head -1)
-    read -r bytes pid name path <<<"$top"
+    IFS=$'\t' read -r bytes pid name path <<<"$top"
     if [ -n "$top" ] && [ "$bytes" -gt $((used * 1024 / 4)) ]; then
       problem deleted-file "$mount is $pct% full, and a deleted file is holding $(size "$bytes") of it" \
         "$name (process $pid) still has ${path% (deleted)} open" \
@@ -95,7 +95,8 @@ check_services() {
         "its limit is $(memory_limit "$unit")" \
         "See if its use climbs slowly (a leak) or jumps (one big request) before raising the limit"
     elif line=$(grep -i 'address already in use' <<<"$log" | tail -1) && [ -n "$line" ]; then
-      port=$(grep -oiE '(:|port )[0-9]{2,5}' <<<"$line" | grep -oE '[0-9]+' | head -1)
+      # Take the time out first, or the minutes in 10:15:32 look like a port.
+      port=$(sed -E 's/[0-9]{2}:[0-9]{2}:[0-9]{2}//g' <<<"$line" | grep -oiE '(:|port )[0-9]{2,5}' | grep -oE '[0-9]+' | head -1)
       holder=$(ss -Hltnp "sport = :${port:-0}" 2>/dev/null | grep -oE '"[^"]+",pid=[0-9]+' | head -1 | tr -d '"')
       problem port-taken "$unit can't start, because something else has port ${port:-it needs}" \
         "${holder:-the other program has gone since}" \
