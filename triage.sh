@@ -28,6 +28,8 @@ problem() {  # code, what, evidence, next step
   printf '\nPROBLEM %s\n  what:     %s\n  evidence: %s\n  next:     %s\n' "$1" "$2" "$3" "$4"
 }
 not_checked() { blind=1; printf '\nNOT CHECKED %s\n' "$1"; }
+# Some filesystems answer "-" instead of a number.
+full() { [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge "$FULL" ]; }
 size() { numfmt --to=iec "$1"; }
 
 # --- Disks -------------------------------------------------------------------------------------
@@ -44,10 +46,10 @@ deleted_on() {  # device number -> "bytes pid name path", biggest first
 }
 
 check_disks() {
-  local used total pct mount dev top bytes pid name path biggest
-  while read -r total used pct mount; do
+  local used pct mount dev top bytes pid name path biggest
+  while read -r used pct mount; do
+    full "${pct%\%}" || continue
     pct=${pct%\%}
-    [[ "$pct" =~ ^[0-9]+$ ]] && [ "$pct" -ge "$FULL" ] || continue
     dev=$(stat -c %d "$mount") || continue
     top=$(deleted_on "$dev" | head -1)
     read -r bytes pid name path <<<"$top"
@@ -61,15 +63,15 @@ check_disks() {
       problem disk-full "$mount is $pct% full" "${biggest:-no large files found}" \
         "Check what wrote these before deleting anything. If it's a log, fix its rotation too"
     fi
-  done < <(df -k -x squashfs -x overlay -x devtmpfs -x efivarfs -x iso9660 --output=size,used,pcent,target | tail -n +2)
+  done < <(df -k -x squashfs -x overlay -x devtmpfs -x efivarfs -x iso9660 --output=used,pcent,target | tail -n +2)
 }
 
 # "No space left on device" with plenty of space: the disk has run out of file entries.
 check_inodes() {
   local pct mount where
   while read -r pct mount; do
+    full "${pct%\%}" || continue
     pct=${pct%\%}
-    [[ "$pct" =~ ^[0-9]+$ ]] && [ "$pct" -ge "$FULL" ] || continue
     where=$(find "$mount" -xdev -type f -printf '%h\n' 2>/dev/null | sort | uniq -c | sort -rn | head -1)
     problem too-many-files "$mount has used $pct% of the files it can hold, whatever the space left" \
       "most are here: $(echo "$where" | sed 's/^ *//; s/ / files in /')" \
@@ -115,7 +117,7 @@ check_services() {
 
 memory_limit() {
   local max; max=$(systemctl show -p MemoryMax --value "$1")
-  [ "$max" = infinity ] && echo "not set, so the whole server ran short" || size "$max"
+  if [ "$max" = infinity ]; then echo "not set, so the whole server ran short"; else size "$max"; fi
 }
 run_as() { local u; u=$(systemctl show -p User --value "$1"); echo "${u:-root}"; }
 

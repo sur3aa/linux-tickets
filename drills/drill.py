@@ -14,6 +14,17 @@ TRIAGE = HERE.parent / "triage.sh"
 DISK = pathlib.Path("/mnt/drill")
 WORK = pathlib.Path("/run/drill")
 TLS = "localhost:8443"
+CA = """[ca]
+default_ca = drill
+[drill]
+new_certs_dir = {dir}
+database = {dir}/index.txt
+default_md = sha256
+policy = any
+unique_subject = no
+[any]
+commonName = supplied
+"""
 
 
 def sh(cmd, check=True):
@@ -82,8 +93,12 @@ def dns():
 
 def certificate(days):
     def start():
-        sh(f"openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=localhost -keyout {WORK}/k.pem -out {WORK}/c.pem "
-           f"-not_before {stamp(-40)} -not_after {stamp(days)}")
+        # Only "openssl ca" can make a certificate that has already ended.
+        (WORK / "ca.cnf").write_text(CA.format(dir=WORK))
+        (WORK / "index.txt").write_text("")
+        sh(f"openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout {WORK}/k.pem -out {WORK}/r.csr && "
+           f"openssl ca -batch -selfsign -rand_serial -config {WORK}/ca.cnf -keyfile {WORK}/k.pem -in {WORK}/r.csr "
+           f"-out {WORK}/c.pem -startdate {stamp(-40)} -enddate {stamp(days)}")
         service("drill-tls", command=f"/usr/bin/openssl s_server -quiet -accept 8443 -cert {WORK}/c.pem -key {WORK}/k.pem")
         wait(lambda: ":8443" in sh("ss -Hltn"))
     return start
