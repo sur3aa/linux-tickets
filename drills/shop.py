@@ -4,6 +4,10 @@ import os
 import sys
 import time
 
+if os.environ.get("NAME"):
+    open("/proc/self/comm", "w").write(os.environ["NAME"])
+# Many programs put the time at the start of each line they log.
+stamp = time.strftime("%Y-%m-%d %H:%M:%S ") if os.environ.get("STAMP") else ""
 port = int(os.environ.get("PORT", 8095))
 if os.environ.get("CONFIG"):
     try:
@@ -22,4 +26,4 @@ if os.environ.get("LOG"):
 try:
     http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler).serve_forever()
 except OSError as e:
-    sys.exit(f"can't open port {port}: {e.strerror}")
+    sys.exit(f"{stamp}can't open port {port}: {e.strerror}")
