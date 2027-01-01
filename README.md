@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/sur3aa/linux-tickets/actions/workflows/tests.yml/badge.svg)](https://github.com/sur3aa/linux-tickets/actions/workflows/tests.yml)
 
-"The server is broken" is where most Linux tickets start. `triage.sh` looks at the server and says which of ten common causes it is, with the evidence and the next step. It only reads, so it's safe to run before you know anything.
+`triage.sh` finds the cause of ten common Linux server faults, from a full disk to an expired certificate. For each one it prints the evidence and the next step. It only reads, so it's safe to run on a live server before you know what's wrong.
 
 ![The disk is full but no file explains it. The script finds the deleted file a program still has open](img/deleted-file.png)
 
