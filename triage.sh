@@ -104,7 +104,8 @@ check_services() {
         "$line${file:+ | $(stat -c '%A, owned by %U:%G' "$file" 2>/dev/null)} | runs as $(run_as "$unit")" \
         "Give that one user access to that one file. Not chmod 777, and not running it as root"
     else
-      line=$(grep -iE 'error|fail|invalid|cannot|no such' <<<"$log" | grep -vE '^(Failed to start|.*Failed with result|.*Main process exited|.*Scheduled restart)' | tail -1)
+      line=$(grep -iE 'error|fail|invalid|cannot|no such|not exist|not found|refused|unable' <<<"$log" |
+        grep -vE '^Failed to |^Dependency failed|: (Failed with result|(Main|Mount|Control) process exited|Scheduled restart)' | tail -1)
       problem service-failed "$unit isn't running ($result)" "${line:-nothing useful in its log}" \
         "Read the log from before the first failure: journalctl -u $unit -b"
     fi

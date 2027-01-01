@@ -15,6 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck triage.sh
+      # GitHub's machines sometimes arrive with a fault of their own. Show it, then start clean.
+      - name: What's wrong before anything is broken
+        run: |
+          sudo ./triage.sh || true
+          sudo journalctl -b -u mnt.mount -n 15 --no-pager || true
+          sudo systemctl reset-failed
       - name: Break this machine, one way at a time
         run: sudo python3 drills/drill.py
       - if: always()
