@@ -20,9 +20,15 @@ if os.environ.get("EAT"):
         hoard.append(bytearray(b"x") * 1_000_000)
         time.sleep(0.01)
 if os.environ.get("LOG"):
-    log = open(os.environ["LOG"], "w")
-    log.write("x" * 20_400_000)
-    log.flush()
+    # One big log, or many small ones that fill the disk together
+    pieces = int(os.environ.get("PIECES", 1))
+    logs = [open(os.environ["LOG"] + (f".{n}" if n else ""), "w") for n in range(pieces)]
+    for log in logs:
+        if os.environ.get("SPARSE"):
+            log.truncate(500_000_000)    # looks like 500 MB, and takes no space at all
+        else:
+            log.write("x" * (20_400_000 // pieces))
+            log.flush()
 try:
     http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler).serve_forever()
 except OSError as e:
