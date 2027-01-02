@@ -244,6 +244,8 @@ def clean():
     sh(f"iptables -D {HELPER_CUT_OFF}", check=False)
     sh("ip route del unreachable 1.1.1.1/32; ip addr del 192.0.2.1/32 dev lo; "
        "resolvectl revert $(ip route show default | grep -oP 'dev \\K\\S+' | head -1); resolvectl flush-caches", check=False)
+    # The helper takes a second or two to get its real server back.
+    sh("for n in $(seq 20); do getent hosts github.com && break; sleep 1; done", check=False)
     sh("journalctl --rotate; journalctl --vacuum-time=1s", check=False)
 
 

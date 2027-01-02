@@ -11,6 +11,9 @@ Most of these causes share a message with another one. That's where time goes on
 | DNS down, and network down | Connect to an address that needs no name. If that works, it's DNS |
 | Killed for memory, and crashed | systemd records `oom-kill` as the result |
 | Starting, and failing for ever | The unit's sub-state is `auto-restart` |
+| Running, and crashing every minute | systemd's restart count, a start in the last ten minutes, and a last run that failed |
+| A closed file, and an open file in a closed folder | Try each folder on the way as the service's own user |
+| A file you can't read, and a port you can't open | "Permission denied" with a port under 1024 and no path |
 
 ## Mistakes the drills caught
 
@@ -25,15 +28,27 @@ Most of these causes share a message with another one. That's where time goes on
 - For `10:15:32 can't open port 8095`, the script took the 15 for the port. It then said the other program had gone, while it was still running.
 - A program called `web shop` was reported as `web`, with the rest of its name stuck to the file's path.
 
+## What version 1.1 got wrong before
+
+I went looking for servers it would call healthy, or blame on the wrong thing. Ten of the eleven new drills failed on version 1.0.1.
+
+- **A crash loop looked fine.** A service that runs for two seconds, dies and comes back is "running" nearly every time you look. The script only saw the ones it caught between two runs.
+- **A worker that stops on purpose isn't a crash loop.** Queue workers often exit and start again to free memory. So the last run has to have failed, not only ended.
+- **It named the wrong DNS server.** Ubuntu's `resolv.conf` says `127.0.0.53`, which is a helper on the server itself. That's no use in a ticket. Now it names the servers the helper asks.
+- **No internet was read as no network.** Some servers aren't allowed out. If their own DNS server can be reached, the network works and DNS doesn't.
+- **Size isn't space.** A file can say 500 MB and take nothing, and twelve small deleted logs can fill a disk together. It now adds up the blocks each program really holds.
+- **A certificate for another site passed,** as long as its dates were good.
+- **A forgotten `:443` was reported as a missing certificate.** So was a server without `openssl`.
+
 ## Proving the drills
 
-A test that can't fail is decoration. So `drills/break_it.py` puts 16 faults into a copy of the script, one at a time: DNS blamed on the network, killed for memory read as a crash, a clean exit code after a problem. The drill for each has to say it's wrong, or the whole workflow fails.
+A test that can't fail is decoration. So `drills/break_it.py` puts 27 faults into a copy of the script, one at a time: DNS blamed on the network, killed for memory read as a crash, a clean exit code after a problem. The drill for each has to say it's wrong, or the whole workflow fails.
 
 Before breaking anything, the drills check that the script finds nothing wrong. Otherwise an old fault could pass for the new one.
 
 ## Only reading
 
-The script never changes the server. The closest it gets is two lookups: one name, and one connection to `1.1.1.1` if the name fails. On a server that isn't allowed to reach the internet, use `--name` with a name from your own network.
+The script never changes the server. The closest it gets is one name to look up and, if that fails, a connection to `1.1.1.1` and to its own DNS servers. On a server that isn't allowed to reach the internet, use `--name` with a name from your own network.
 
 ## Left out on purpose
 

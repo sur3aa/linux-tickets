@@ -213,7 +213,7 @@ check_names() {
   if [ -n "$works" ]; then
     problem dns "names can't be looked up, but the network works" \
       "$LOOKUP has no answer from $servers" \
-      "Ask that server directly (dig @address $LOOKUP), then see what last changed /etc/resolv.conf"
+      "Ask that server directly (dig @address $LOOKUP), then see what last changed the DNS settings"
   else
     problem no-network "neither names nor addresses can be reached" \
       "default route: $(ip route show default | head -1 | grep . || echo none)" \
