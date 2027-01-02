@@ -135,6 +135,9 @@ def dns():
 
 def dns_behind_resolved():
     """How Ubuntu comes: resolv.conf only says 127.0.0.53, and the real server is somewhere else."""
+    stub = WORK / "resolv.conf"
+    stub.write_text("nameserver 127.0.0.53\noptions timeout:1 attempts:1\n")
+    sh(f"mount --bind {stub} $(readlink -f /etc/resolv.conf)")
     sh("resolvectl dns $(ip route show default | grep -oP 'dev \\K\\S+' | head -1) 192.0.2.1 && resolvectl flush-caches")
 
 
