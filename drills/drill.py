@@ -119,10 +119,10 @@ def keeps_restarting():
 
 
 def crash_loop(last_words):
-    """Runs for two seconds, stops, and starts again. Nearly every look at it says "running"."""
+    """Runs for four seconds, stops, and starts again. Nearly every look at it says "running"."""
     def start():
         service("drill-shop", "Restart=always", "RestartSec=100ms", "StartLimitIntervalSec=0",
-                command=f"/bin/sh -c 'sleep 2; {last_words}'")
+                command=f"/bin/sh -c 'sleep 4; {last_words}'")
         wait(lambda: int(sh("systemctl show -p NRestarts --value drill-shop")) >= 3
              and "running" in sh("systemctl show -p SubState drill-shop"))
     return start
@@ -227,6 +227,8 @@ DRILLS = {
 FRONT = {"no-network": "unshare --net", "run without sudo": "runuser -u nobody --",
          "certificate, without openssl": f"env PATH={WORK}/bin"}
 ARGS = {"certificate, without a port": "--tls localhost"}
+# Look at these once, right after a start. Keep looking, and any script gets lucky between two runs.
+ONE_LOOK = {"service-failed, seen while it runs"}
 ALL_WELL = {"a worker that stops and starts on purpose"}
 
 
@@ -269,7 +271,7 @@ def main(names):
             end = time.time() + 20
             while True:
                 got, code, text = triage(name)
-                if got or not problem or time.time() > end:
+                if got or not problem or name in ONE_LOOK or time.time() > end:
                     break
                 time.sleep(0.5)
         finally:

@@ -28,11 +28,13 @@ Most of these causes share a message with another one. That's where time goes on
 - For `10:15:32 can't open port 8095`, the script took the 15 for the port. It then said the other program had gone, while it was still running.
 - A program called `web shop` was reported as `web`, with the rest of its name stuck to the file's path.
 
-## What version 1.1 got wrong before
+**A drill that let the script get lucky.** The crash loop drill kept looking for 20 seconds. By then even a broken script had caught the service between two runs. Now it looks once.
+
+## What version 1.0.1 got wrong
 
 I went looking for servers it would call healthy, or blame on the wrong thing. Ten of the eleven new drills failed on version 1.0.1.
 
-- **A crash loop looked fine.** A service that runs for two seconds, dies and comes back is "running" nearly every time you look. The script only saw the ones it caught between two runs.
+- **A crash loop looked fine.** A service that runs for four seconds, dies and comes back is "running" nearly every time you look. The script only saw the ones it caught between two runs.
 - **A worker that stops on purpose isn't a crash loop.** Queue workers often exit and start again to free memory. So the last run has to have failed, not only ended.
 - **It named the wrong DNS server.** Ubuntu's `resolv.conf` says `127.0.0.53`, which is a helper on the server itself. That's no use in a ticket. Now it names the servers the helper asks.
 - **No internet was read as no network.** Some servers aren't allowed out. If their own DNS server can be reached, the network works and DNS doesn't.
