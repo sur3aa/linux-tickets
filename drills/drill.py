@@ -14,6 +14,7 @@ TRIAGE = pathlib.Path(os.environ.get("TRIAGE", HERE.parent / "triage.sh"))
 DISK = pathlib.Path("/mnt/drill")
 WORK = pathlib.Path("/run/drill")
 TLS = "localhost:8443"
+HELPER_CUT_OFF = "OUTPUT -p udp --dport 53 -m owner --uid-owner systemd-resolve -j DROP"
 CA = """[ca]
 default_ca = drill
 [drill]
@@ -139,6 +140,7 @@ def dns_behind_resolved():
     stub.write_text("nameserver 127.0.0.53\noptions timeout:1 attempts:1\n")
     sh(f"mount --bind {stub} $(readlink -f /etc/resolv.conf)")
     sh("resolvectl dns $(ip route show default | grep -oP 'dev \\K\\S+' | head -1) 192.0.2.1 && resolvectl flush-caches")
+    sh(f"iptables -I {HELPER_CUT_OFF}")    # Ubuntu 22.04 keeps the old server next to the new one
 
 
 def dns_without_internet():
@@ -204,12 +206,12 @@ DRILLS = {
                       r"/run/drill/shop\.conf is -rw-------, owned by root:root \| runs as nobody"),
     "no-permission, because of the folder": (closed_folder, "no-permission",
                                              r"/run/drill/private is drwx------, owned by root:root \| runs as nobody"),
-    "no-permission, for a port under 1024": (low_port, "no-permission", r"port 81 .* \| runs as nobody\n  next: .*CAP_NET_BIND_SERVICE"),
+    "no-permission, for a port under 1024": (low_port, "no-permission", r"port 81: .* \| runs as nobody\n  next: .*CAP_NET_BIND_SERVICE"),
     "out-of-memory": (out_of_memory, "out-of-memory", r"its limit is 40M"),
     "service-failed": (keeps_restarting, "service-failed", r"invalid setting colour"),
     "service-failed, seen while it runs": (crash_loop("echo error: lost the database >&2; exit 1"), "service-failed", r"lost the database"),
     "a worker that stops and starts on purpose": (crash_loop("echo done"), None, r"Nothing found"),
-    "dns, behind systemd-resolved": (dns_behind_resolved, "dns", r"no answer from 192\.0\.2\.1\n"),
+    "dns, behind systemd-resolved": (dns_behind_resolved, "dns", r"no answer from (\S+ )*192\.0\.2\.1"),
     "dns, on a network with no way out": (dns_without_internet, "dns", r"no answer from 192\.0\.2\.1\n"),
     "dns": (dns, "dns", r"no answer from 192\.0\.2\.1\n"),
     "no-network": (nothing, "no-network", r"default route: none"),
@@ -239,6 +241,7 @@ def clean():
     for unit in ("drill-shop", "drill-old", "drill-tls"):
         sh(f"systemctl stop {unit}; systemctl reset-failed {unit}", check=False)
     sh(f"umount {DISK}; umount $(readlink -f /etc/resolv.conf)", check=False)
+    sh(f"iptables -D {HELPER_CUT_OFF}", check=False)
     sh("ip route del unreachable 1.1.1.1/32; ip addr del 192.0.2.1/32 dev lo; "
        "resolvectl revert $(ip route show default | grep -oP 'dev \\K\\S+' | head -1); resolvectl flush-caches", check=False)
     sh("journalctl --rotate; journalctl --vacuum-time=1s", check=False)
